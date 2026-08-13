@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/taller-01 — Terminal & Git</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg: #12141c;
+  --bg-alt: #0d0f16;
+  --surface: #1b1e2b;
+  --surface-2: #232739;
+  --line: #2e3348;
+  --text: #e7e5df;
+  --text-dim: #9a9db3;
+  --mint: #6fd6b8;
+  --amber: #eab464;
+  --violet: #9a90dd;
+  --red: #e17a6b;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Space Grotesk', sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--mint); color:#0d0f16;}
+
+/* ---------- layout shell ---------- */
+.shell{
+  display:grid;
+  grid-template-columns: 280px 1fr;
+  min-height:100vh;
+}
+@media (max-width: 880px){
+  .shell{grid-template-columns: 1fr;}
+}
+
+/* ---------- sidebar: file explorer ---------- */
+.explorer{
+  background:var(--bg-alt);
+  border-right:1px solid var(--line);
+  padding:24px 0;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow-y:auto;
+}
+@media (max-width: 880px){
+  .explorer{position:relative; height:auto; border-right:none; border-bottom:1px solid var(--line);}
+}
+.explorer-head{
+  padding:0 20px 18px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:10px;
+}
+.explorer-head .tag{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.12em;
+  color:var(--mint);
+  text-transform:uppercase;
+}
+.explorer-head h1{
+  font-family:var(--mono);
+  font-size:16px;
+  font-weight:700;
+  margin-top:6px;
+  color:var(--text);
+}
+.explorer-head .sub{
+  font-size:12px;
+  color:var(--text-dim);
+  margin-top:4px;
+}
+.tree{list-style:none; padding:6px 10px;}
+.tree-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:6px;
+  cursor:pointer;
+  font-family:var(--mono);
+  font-size:13px;
+  color:var(--text-dim);
+  text-decoration:none;
+  transition:background .15s, color .15s;
+}
+.tree-item:hover{background:var(--surface); color:var(--text);}
+.tree-item.active{background:var(--surface-2); color:var(--mint);}
+.tree-item .ic{width:16px; text-align:center; opacity:.85;}
+.tree-item .n{color:var(--text-dim); font-size:11px; opacity:.6;}
+
+/* ---------- main content ---------- */
+main{padding:0 0 120px;}
+
+.hero{
+  padding:56px 48px 40px;
+  border-bottom:1px solid var(--line);
+  background:
+    radial-gradient(circle at 85% -10%, rgba(111,214,184,0.10), transparent 45%),
+    var(--bg);
+}
+@media (max-width:600px){.hero{padding:40px 20px 30px;}}
+.prompt-line{
+  font-family:var(--mono);
+  font-size:13px;
+  color:var(--text-dim);
+  margin-bottom:14px;
+}
+.prompt-line .sym{color:var(--mint);}
+.prompt-line .cmd{color:var(--text);}
+.hero h1{
+  font-family:var(--mono);
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight:800;
+  line-height:1.15;
+  letter-spacing:-0.01em;
+}
+.hero h1 .accent{color:var(--mint);}
+.hero p.lead{
+  margin-top:16px;
+  max-width:620px;
+  color:var(--text-dim);
+  font-size:16px;
+}
+.hero .badges{
+  margin-top:22px;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.badge{
+  font-family:var(--mono);
+  font-size:11px;
+  padding:6px 10px;
+  border:1px solid var(--line);
+  border-radius:20px;
+  color:var(--text-dim);
+}
+.badge.on{border-color:var(--mint); color:var(--mint);}
+
+section.topic{
+  padding:52px 48px;
+  border-bottom:1px solid var(--line);
+  max-width:920px;
+}
+@media (max-width:600px){section.topic{padding:36px 20px;}}
+
+.eyebrow{
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--amber);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.eyebrow::before{content:"//"; color:var(--line);}
+
+h2.topic-title{
+  font-family:var(--mono);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight:700;
+  margin-bottom:14px;
+}
+p.desc{color:var(--text-dim); max-width:680px; margin-bottom:26px;}
+p.desc strong{color:var(--text); font-weight:600;}
+
+/* command cards */
+.cmd-grid{
+  display:grid;
+  gap:14px;
+}
+.cmd-card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+}
+.cmd-card .titlebar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 14px;
+  background:var(--surface-2);
+  border-bottom:1px solid var(--line);
+}
+.dots{display:flex; gap:6px;}
+.dots span{width:9px; height:9px; border-radius:50%;}
+.dots span:nth-child(1){background:#e17a6b;}
+.dots span:nth-child(2){background:#eab464;}
+.dots span:nth-child(3){background:#6fd6b8;}
+.titlebar .label{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text-dim);
+}
+.copy-btn{
+  font-family:var(--mono);
+  font-size:11px;
+  background:transparent;
+  border:1px solid var(--line);
+  color:var(--text-dim);
+  padding:4px 9px;
+  border-radius:5px;
+  cursor:pointer;
+  transition:.15s;
+}
+.copy-btn:hover{border-color:var(--mint); color:var(--mint);}
+.copy-btn.copied{border-color:var(--mint); color:var(--mint);}
+.cmd-body{padding:16px 18px;}
+.cmd-body pre{
+  font-family:var(--mono);
+  font-size:13.5px;
+  color:var(--mint);
+  overflow-x:auto;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.cmd-body pre .comment{color:var(--text-dim);}
+.cmd-note{
+  margin-top:10px;
+  font-size:13.5px;
+  color:var(--text-dim);
+  padding-top:10px;
+  border-top:1px dashed var(--line);
+}
+.cmd-note b{color:var(--text);}
+
+/* step list */
+ol.steps{list-style:none; counter-reset:step; margin-top:6px;}
+ol.steps li{
+  counter-increment:step;
+  position:relative;
+  padding:14px 0 14px 42px;
+  border-bottom:1px solid var(--line);
+}
+ol.steps li:last-child{border-bottom:none;}
+ol.steps li::before{
+  content:counter(step);
+  position:absolute;
+  left:0; top:14px;
+  width:26px; height:26px;
+  border-radius:7px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  color:var(--amber);
+  font-family:var(--mono);
+  font-size:12px;
+  display:flex; align-items:center; justify-content:center;
+}
+ol.steps li b{display:block; color:var(--text); margin-bottom:3px;}
+ol.steps li span{color:var(--text-dim); font-size:14px;}
+
+/* warning / info callouts */
+.callout{
+  border:1px solid var(--line);
+  border-left:3px solid var(--amber);
+  background:var(--surface);
+  border-radius:8px;
+  padding:14px 16px;
+  margin:20px 0;
+  font-size:14px;
+  color:var(--text-dim);
+}
+.callout b{color:var(--amber);}
+.callout.danger{border-left-color:var(--red);}
+.callout.danger b{color:var(--red);}
+
+/* checklist / retos */
+.checklist{margin-top:10px;}
+.check-item{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:12px 14px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  margin-bottom:10px;
+  background:var(--surface);
+  cursor:pointer;
+  transition:border-color .15s, background .15s;
+}
+.check-item:hover{border-color:var(--violet);}
+.check-item.done{border-color:var(--mint); background:rgba(111,214,184,0.06);}
+.check-item .box{
+  width:20px; height:20px; flex:0 0 20px;
+  border:1.5px solid var(--text-dim);
+  border-radius:5px;
+  margin-top:1px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px;
+  color:var(--bg);
+}
+.check-item.done .box{background:var(--mint); border-color:var(--mint); color:var(--bg-alt); font-weight:700;}
+.check-item .txt b{display:block; font-size:14px; color:var(--text); font-family:var(--mono);}
+.check-item .txt span{font-size:13px; color:var(--text-dim);}
+.progress-wrap{
+  margin-top:18px;
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--text-dim);
+}
+.progress-bar{
+  height:6px;
+  background:var(--surface-2);
+  border-radius:4px;
+  margin-top:8px;
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg, var(--mint), var(--violet));
+  width:0%;
+  transition:width .3s ease;
+}
+
+/* ---------- staged challenge ---------- */
+.stage{
+  border:1px solid var(--line);
+  border-left:3px solid var(--violet);
+  border-radius:10px;
+  background:var(--bg-alt);
+  padding:22px 24px 26px;
+  margin-bottom:22px;
+}
+.stage-head{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.stage-num{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text-dim);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.stage-push{
+  font-family:var(--mono);
+  font-size:11px;
+  padding:3px 9px;
+  border-radius:20px;
+  background:rgba(154,144,221,0.15);
+  color:var(--violet);
+  border:1px solid rgba(154,144,221,0.4);
+}
+.stage-push.setup{
+  background:rgba(154,144,221,0.06);
+  color:var(--text-dim);
+  border-color:var(--line);
+}
+.stage h3{
+  font-family:var(--mono);
+  font-size:17px;
+  margin-bottom:8px;
+  color:var(--text);
+}
+.stage > p.desc{margin-bottom:16px; max-width:100%;}
+.stage .cmd-grid{gap:12px;}
+.file-preview{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:14px 16px;
+  margin:12px 0;
+  font-family:var(--mono);
+  font-size:12.5px;
+  color:var(--text-dim);
+  overflow-x:auto;
+}
+.file-preview .fname{
+  color:var(--amber);
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  margin-bottom:8px;
+  display:block;
+}
+.file-preview pre{white-space:pre-wrap; color:var(--text);}
+.verify{
+  margin-top:14px;
+  padding:12px 14px;
+  border-radius:8px;
+  border:1px dashed var(--mint);
+  background:rgba(111,214,184,0.06);
+  font-size:13px;
+  color:var(--text-dim);
+}
+.verify b{color:var(--mint);}
+
+footer{
+  padding:40px 48px;
+  text-align:center;
+  color:var(--text-dim);
+  font-family:var(--mono);
+  font-size:12px;
+}
+@media (max-width:600px){footer{padding:30px 20px;}}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <nav class="explorer">
+    <div class="explorer-head">
+      <div class="tag">Ing. de Software</div>
+      <h1>taller-01/</h1>
+      <div class="sub">terminal + git, desde cero</div>
+    </div>
+    <ul class="tree" id="tree">
+      <li class="tree-item" data-target="s-intro"><span class="ic">◆</span> intro.md</li>
+      <li class="tree-item" data-target="s-terminal"><span class="ic">📁</span> 01-terminal</li>
+      <li class="tree-item" data-target="s-vscode"><span class="ic">📁</span> 01.1-vscode</li>
+      <li class="tree-item" data-target="s-execpolicy"><span class="ic">📁</span> 02-powershell</li>
+      <li class="tree-item" data-target="s-git"><span class="ic">📁</span> 03-git-basico</li>
+      <li class="tree-item" data-target="s-integrador"><span class="ic">📁</span> 04-proyecto-completo</li>
+    </ul>
+  </nav>
+
+  <!-- MAIN -->
+  <main>
+
+    <div class="hero" id="s-intro">
+      <div class="prompt-line"><span class="sym">$</span> <span class="cmd">whoami</span></div>
+      <h1>Terminal y Git, <span class="accent">de cero a tu primer push</span></h1>
+      <p class="lead">Este es tu material de apoyo para el taller. No necesitas memorizarlo: úsalo mientras practicas en tu propia máquina. Todo lo que ves aquí lo vamos a ejecutar en vivo.</p>
+      <div class="badges">
+        <span class="badge on">Windows / PowerShell</span>
+        <span class="badge">Visual Studio Code</span>
+        <span class="badge">GitHub</span>
+      </div>
+    </div>
+
+    <!-- 01 TERMINAL -->
+    <section class="topic" id="s-terminal">
+      <div class="eyebrow">01 · Manejo de carpetas y archivos</div>
+      <h2 class="topic-title">Moverte por tu computador sin usar el mouse</h2>
+      <p class="desc">La terminal es solo otra forma de darle órdenes a tu computador. Todo lo que haces con clics (crear carpetas, mover archivos, renombrarlos) también se puede hacer escribiendo un comando. La ventaja: es <strong>más rápido</strong> y queda registrado, así que puedes automatizarlo o repetirlo.</p>
+
+      <div class="cmd-grid">
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">cd — entrar y salir de carpetas</span>
+            <button class="copy-btn" data-copy="cd Documents
+cd ..
+cd ..\..
+cd \
+cd ~
+cd &quot;Mis Documentos&quot;
+cd C:\Users\usuario\Desktop
+pwd">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># ruta relativa: entra a una carpeta dentro de la actual</span>
+cd Documents
+
+<span class="comment"># subir un nivel</span>
+cd ..
+
+<span class="comment"># subir dos niveles de una vez</span>
+cd ..\..
+
+<span class="comment"># ir a la raíz del disco actual</span>
+cd \
+
+<span class="comment"># ir directo a tu carpeta de usuario</span>
+cd ~
+
+<span class="comment"># carpetas con espacios: van entre comillas</span>
+cd "Mis Documentos"
+
+<span class="comment"># ruta absoluta: no importa dónde estés parado</span>
+cd C:\Users\usuario\Desktop
+
+<span class="comment"># ver en qué carpeta estás parado ahora mismo</span>
+pwd</pre>
+            <div class="cmd-note"><b>cd</b> = <i>change directory</i>. Una <b>ruta relativa</b> (<code>cd Documents</code>) depende de dónde estés parado; una <b>ruta absoluta</b> (<code>cd C:\...</code>) funciona siempre, sin importar dónde estés. <b>pwd</b> (<i>print working directory</i>) es tu "¿dónde estoy?" cuando te pierdes.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">dir / ls — listar contenido</span>
+            <button class="copy-btn" data-copy="dir
+ls
+dir /a
+ls -Force
+dir /s
+ls -Recurse">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># listado normal — en PowerShell ambos funcionan igual</span>
+dir
+ls
+
+<span class="comment"># incluir archivos y carpetas ocultos</span>
+dir /a
+ls -Force
+
+<span class="comment"># listar también el contenido de las subcarpetas</span>
+dir /s
+ls -Recurse</pre>
+            <div class="cmd-note"><b>ls</b> es en realidad un alias de <b>Get-ChildItem</b> en PowerShell — por eso acepta parámetros con guion como <b>-Force</b> y <b>-Recurse</b>, mientras que <b>dir</b> usa el estilo clásico con <b>/</b>.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">mkdir — crear carpetas</span>
+            <button class="copy-btn" data-copy="mkdir proyecto-taller
+mkdir carpeta1, carpeta2, carpeta3
+mkdir proyecto\src\componentes">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># una carpeta</span>
+mkdir proyecto-taller
+
+<span class="comment"># varias carpetas de una sola vez, separadas por coma</span>
+mkdir carpeta1, carpeta2, carpeta3
+
+<span class="comment"># carpetas anidadas en un solo comando (crea todos los niveles que falten)</span>
+mkdir proyecto\src\componentes</pre>
+            <div class="cmd-note"><b>mkdir</b> = <i>make directory</i>. Si la carpeta ya existe, PowerShell te muestra un error — no la sobreescribe.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">ni — crear archivos vacíos</span>
+            <button class="copy-btn" data-copy="ni index.html
+ni index.html, estilos.css, notas.txt
+ni carpeta\archivo.txt -Force
+ni carpeta -ItemType Directory">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># ni = New-Item, crea un archivo vacío</span>
+ni index.html
+
+<span class="comment"># varios archivos de una vez</span>
+ni index.html, estilos.css, notas.txt
+
+<span class="comment"># crear un archivo dentro de una carpeta que aún no existe</span>
+ni carpeta\archivo.txt -Force
+
+<span class="comment"># ni también puede crear carpetas, indicando el tipo</span>
+ni carpeta -ItemType Directory</pre>
+            <div class="cmd-note"><b>ni</b> es el alias corto de <b>New-Item</b>. Sin <b>-Force</b>, falla si la carpeta contenedora no existe todavía.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">move — mover archivos</span>
+            <button class="copy-btn" data-copy="move notas.txt proyecto-taller\notas.txt
+move *.txt documentos\
+move carpeta-vieja carpeta-nueva\carpeta-vieja">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># mover un archivo a otra carpeta</span>
+move notas.txt proyecto-taller\notas.txt
+
+<span class="comment"># mover varios archivos con el mismo tipo (comodín *)</span>
+move *.txt documentos\
+
+<span class="comment"># mover una carpeta completa dentro de otra</span>
+move carpeta-vieja carpeta-nueva\carpeta-vieja</pre>
+            <div class="cmd-note">Formato general: <b>move origen destino</b>. Si el destino es una carpeta que ya existe, el archivo entra ahí; si el destino es un nombre de archivo, además de mover lo estás renombrando.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">Rename-Item — renombrar</span>
+            <button class="copy-btn" data-copy="Rename-Item notas.txt apuntes.txt
+Rename-Item carpeta-vieja carpeta-nueva
+ren notas.txt apuntes.txt">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># renombrar un archivo</span>
+Rename-Item notas.txt apuntes.txt
+
+<span class="comment"># renombrar una carpeta — misma sintaxis</span>
+Rename-Item carpeta-vieja carpeta-nueva
+
+<span class="comment"># ren es el alias corto</span>
+ren notas.txt apuntes.txt</pre>
+            <div class="cmd-note">Solo cambia el <b>nombre</b>, no la ubicación. Para cambiar nombre y ubicación al tiempo, usa <b>move</b> con el nuevo nombre en el destino.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">Remove-Item — borrar (por si te equivocas)</span>
+            <button class="copy-btn" data-copy="del archivo.txt
+Remove-Item archivo.txt
+Remove-Item carpeta -Recurse -Force">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># borrar un archivo</span>
+del archivo.txt
+Remove-Item archivo.txt
+
+<span class="comment"># borrar una carpeta con todo su contenido</span>
+Remove-Item carpeta -Recurse -Force</pre>
+            <div class="cmd-note">No hay papelera de reciclaje desde la terminal: se borra de inmediato. <b>-Recurse</b> borra subcarpetas y archivos adentro, <b>-Force</b> incluye ocultos y de solo lectura.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="callout">
+        <b>Abrir la terminal en una carpeta específica (Windows)</b><br>
+        En el explorador de Windows: click derecho sobre la carpeta → <b>"Abrir en Terminal"</b> (Windows 11) o Shift + click derecho → <b>"Abrir ventana de PowerShell aquí"</b>. Así no tienes que navegar con <b>cd</b> desde cero cada vez.
+      </div>
+    </section>
+
+    <!-- 01b VISUAL STUDIO CODE -->
+    <section class="topic" id="s-vscode">
+      <div class="eyebrow">01.1 · Visual Studio Code</div>
+      <h2 class="topic-title">Terminal dentro de Visual Studio Code</h2>
+      <p class="desc">Todo lo que acabas de ver (<b>cd, mkdir, ni, move, Rename-Item</b>) funciona exactamente igual dentro de VS Code, porque la terminal integrada <strong>es la misma PowerShell</strong> — solo que vive dentro del editor, ya ubicada en tu proyecto.</p>
+
+      <div class="cmd-grid">
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">abrir una carpeta en VS Code</span>
+            <button class="copy-btn" data-copy="code .">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># estando parado dentro de la carpeta del proyecto</span>
+code .</pre>
+            <div class="cmd-note">El <b>.</b> significa "esta carpeta". Abre VS Code directamente con ese proyecto cargado, sin usar el mouse. Si el comando <b>code</b> no se reconoce, ábrelo manualmente: menú Inicio → Visual Studio Code.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">abrir carpeta manualmente</span>
+            <span class="label" style="font-style:italic;">sin comando</span>
+          </div>
+          <div class="cmd-body">
+            <pre>Archivo → Abrir carpeta... → selecciona tu proyecto</pre>
+            <div class="cmd-note">Alternativa por menús si prefieres no usar <b>code .</b>. El panel <b>Explorador</b> (ícono de hojas, arriba a la izquierda) mostrará todas tus carpetas y archivos.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">abrir la terminal integrada</span>
+            <span class="label" style="font-style:italic;">Ctrl + ñ</span>
+          </div>
+          <div class="cmd-body">
+            <pre>Terminal → Nueva terminal</pre>
+            <div class="cmd-note">Atajo: <b>Ctrl + ñ</b> (en teclado en español). Se abre un panel abajo con PowerShell ya ubicado en la raíz de tu proyecto abierto — ahí puedes escribir <b>cd</b>, <b>mkdir</b>, <b>git</b>, etc. sin salir del editor.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">dividir o crear varias terminales</span>
+            <span class="label" style="font-style:italic;">Ctrl + Shift + 5</span>
+          </div>
+          <div class="cmd-body">
+            <pre>íconos "+" y "split" en la esquina superior derecha del panel de terminal</pre>
+            <div class="cmd-note">Útil cuando quieres, por ejemplo, tener un servidor corriendo en una terminal y usar otra libre para escribir comandos de <b>git</b>.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="callout">
+        <b>Crear carpetas y archivos también con clics, si prefieres</b><br>
+        En el panel <b>Explorador</b> de VS Code, sobre el nombre del proyecto verás íconos para <b>nuevo archivo</b> y <b>nueva carpeta</b>, y con click derecho puedes <b>renombrar</b> o <b>mover</b> arrastrando. Es exactamente lo mismo que <b>ni</b>, <b>mkdir</b>, <b>Rename-Item</b> y <b>move</b> — dos caminos al mismo resultado. En el taller usamos la terminal porque es la habilidad que queremos que dominen.
+      </div>
+    </section>
+
+    <!-- 02 EXECUTION POLICY -->
+    <section class="topic" id="s-execpolicy">
+      <div class="eyebrow">02 · Configuración de PowerShell</div>
+      <h2 class="topic-title">Habilitar la ejecución de scripts</h2>
+      <p class="desc">Por defecto, Windows bloquea la ejecución de ciertos scripts en PowerShell por seguridad (por ejemplo, algunos que usan Git, npm o entornos virtuales de Python). Si te sale un error de "no se puede cargar porque la ejecución de scripts está deshabilitada", este es el comando que lo soluciona.</p>
+
+      <div class="cmd-card">
+        <div class="titlebar">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <span class="label">PowerShell — como administrador</span>
+          <button class="copy-btn" data-copy="Set-ExecutionPolicy Unrestricted">copiar</button>
+        </div>
+        <div class="cmd-body">
+          <pre>Set-ExecutionPolicy Unrestricted</pre>
+          <div class="cmd-note">Se ejecuta <b>una sola vez por computador</b>, no cada vez que abres la terminal.</div>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li><b>Busca "PowerShell" en el menú de inicio.</b><span>Click derecho sobre el ícono → "Ejecutar como administrador". Debe aparecer un ícono de escudo antes de abrir.</span></li>
+        <li><b>Pega el comando y presiona Enter.</b><span><code>Set-ExecutionPolicy Unrestricted</code></span></li>
+        <li><b>Confirma con "S" o "Y" cuando te pregunte.</b><span>Está aceptando el cambio de política de ejecución.</span></li>
+      </ol>
+
+      <div class="callout danger">
+        <b>Sobre la seguridad</b><br>
+        "Unrestricted" es la opción más permisiva. Para uso personal en clase está bien, pero en un equipo de trabajo real muchas veces se prefiere <b>RemoteSigned</b>, que permite tus propios scripts pero exige firma para los descargados de internet.
+      </div>
+    </section>
+
+    <!-- 03 GIT -->
+    <section class="topic" id="s-git">
+      <div class="eyebrow">03 · Control de versiones</div>
+      <h2 class="topic-title">Git básico: guardar y compartir tu progreso</h2>
+      <p class="desc">Git es una herramienta que toma "fotografías" de tu código en el tiempo. Cada fotografía se llama <strong>commit</strong>. GitHub es donde guardas esas fotografías en internet, para no perderlas y para compartirlas con otros.</p>
+
+      <div class="cmd-grid">
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git init — iniciar un repositorio</span>
+            <button class="copy-btn" data-copy="git init
+git init nombre-carpeta">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># dentro de una carpeta ya existente</span>
+git init
+
+<span class="comment"># crea la carpeta y la inicializa al mismo tiempo</span>
+git init nombre-carpeta</pre>
+            <div class="cmd-note">Le dice a Git: "empieza a llevar el historial de esta carpeta". Crea una carpeta oculta <b>.git</b> donde guarda todo — se ejecuta <b>una sola vez</b>, al comienzo del proyecto.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git status — ver qué ha cambiado</span>
+            <button class="copy-btn" data-copy="git status">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre>git status</pre>
+            <div class="cmd-note">Muéstralo <b>antes de cada add/commit</b>. En rojo: archivos modificados sin preparar. En verde: archivos ya preparados con <b>add</b>, listos para el commit. Es el comando que más vas a usar.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git add — preparar cambios</span>
+            <button class="copy-btn" data-copy="git add .
+git add archivo.txt
+git add carpeta/
+git add archivo1.txt archivo2.txt">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># preparar TODO lo que cambió</span>
+git add .
+
+<span class="comment"># preparar un solo archivo</span>
+git add archivo.txt
+
+<span class="comment"># preparar solo una carpeta</span>
+git add carpeta/
+
+<span class="comment"># preparar varios archivos puntuales</span>
+git add archivo1.txt archivo2.txt</pre>
+            <div class="cmd-note"><b>add</b> no guarda nada todavía: solo marca qué va a entrar en la próxima fotografía (commit). Puedes ser tan específico o tan general como quieras.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git commit — guardar la fotografía</span>
+            <button class="copy-btn" data-copy="git commit -m &quot;mensaje del cambio&quot;
+git commit -am &quot;mensaje del cambio&quot;">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># guarda lo que preparaste con add, con un mensaje</span>
+git commit -m "mensaje del cambio"
+
+<span class="comment"># atajo: agrega y comitea archivos YA rastreados en un solo paso</span>
+git commit -am "mensaje del cambio"</pre>
+            <div class="cmd-note">El mensaje va siempre en presente y describe <b>qué</b> cambió, ej: <i>"agrego validación de formulario"</i>. <b>-am</b> no sirve para archivos nuevos que Git nunca ha visto — esos necesitan <b>git add</b> primero.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git remote — conectar con GitHub</span>
+            <button class="copy-btn" data-copy="git remote add origin https://github.com/usuario/repositorio.git
+git remote -v">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># conecta tu carpeta local con un repositorio remoto vacío</span>
+git remote add origin https://github.com/usuario/repositorio.git
+
+<span class="comment"># confirmar a qué URL está conectado tu proyecto</span>
+git remote -v</pre>
+            <div class="cmd-note"><b>origin</b> es solo un alias (el nombre estándar) para esa URL larga. Se configura <b>una sola vez</b> por proyecto.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git push — subir cambios</span>
+            <button class="copy-btn" data-copy="git push -u origin main
+git push">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># la PRIMERA vez: conecta tu rama local con la remota</span>
+git push -u origin main
+
+<span class="comment"># de ahí en adelante, basta con esto</span>
+git push</pre>
+            <div class="cmd-note"><b>-u</b> (<i>upstream</i>) le enseña a Git la relación entre tu rama <b>main</b> local y la de GitHub, para que los próximos push no necesiten repetir <b>origin main</b>.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git log — ver historial</span>
+            <button class="copy-btn" data-copy="git log
+git log --oneline
+git log --oneline --graph">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># historial completo: autor, fecha, mensaje</span>
+git log
+
+<span class="comment"># una línea por commit, más fácil de leer</span>
+git log --oneline
+
+<span class="comment"># igual, pero con un pequeño gráfico de ramas</span>
+git log --oneline --graph</pre>
+            <div class="cmd-note">Cada commit tiene un código único (hash), como <code>a3f9c1e</code>. Presiona <b>q</b> para salir de la vista de log.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="titlebar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span class="label">git clone — copiar un repositorio existente</span>
+            <button class="copy-btn" data-copy="git clone https://github.com/usuario/repositorio.git
+git clone https://github.com/usuario/repositorio.git otro-nombre">copiar</button>
+          </div>
+          <div class="cmd-body">
+            <pre><span class="comment"># descarga el proyecto completo, con todo su historial</span>
+git clone https://github.com/usuario/repositorio.git
+
+<span class="comment"># clonarlo pero guardarlo con otro nombre de carpeta</span>
+git clone https://github.com/usuario/repositorio.git otro-nombre</pre>
+            <div class="cmd-note">A diferencia de <b>git init</b>, <b>clone</b> ya trae el remoto <b>origin</b> configurado automáticamente — no necesitas hacer <b>git remote add</b> después.</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 04 INTEGRADOR -->
+    <section class="topic" id="s-integrador">
+      <div class="eyebrow">04 · Todo junto</div>
+      <h2 class="topic-title">Flujo completo: de una carpeta vacía a GitHub</h2>
+      <p class="desc">Así se ve, paso a paso, todo lo anterior combinado en un solo flujo real de trabajo.</p>
+
+      <ol class="steps">
+        <li><b>Crea la carpeta del proyecto y entra en ella</b><span><code>mkdir proyecto-taller</code> → <code>cd proyecto-taller</code></span></li>
+        <li><b>Crea algunos archivos vacíos</b><span><code>ni index.html</code>, <code>ni style.css</code></span></li>
+        <li><b>Organiza: crea una subcarpeta y mueve un archivo</b><span><code>mkdir assets</code> → <code>move style.css assets\style.css</code></span></li>
+        <li><b>Inicia Git en la carpeta</b><span><code>git init</code></span></li>
+        <li><b>Haz tu primer commit</b><span><code>git add .</code> → <code>git commit -m "estructura inicial"</code></span></li>
+        <li><b>Conecta con el repositorio vacío que creaste en GitHub</b><span><code>git remote add origin https://github.com/usuario/proyecto-taller.git</code></span></li>
+        <li><b>Sube los cambios</b><span><code>git push origin main</code></span></li>
+        <li><b>Verifica en GitHub</b><span>Recarga la página del repositorio en el navegador: tus carpetas y archivos ya deberían estar ahí.</span></li>
+        <li><b>Haz un segundo cambio y repite el ciclo</b><span>Crea o edita un archivo → <code>git add .</code> → <code>git commit -m "segundo cambio"</code> → <code>git push origin main</code>. Este ciclo <b>add → commit → push</b> es el que vas a repetir todo el semestre.</span></li>
+      </ol>
+
+      <div class="callout">
+        <b>El ciclo que nunca cambia</b><br>
+        Sin importar qué tan grande sea el proyecto, el flujo diario siempre es el mismo: editas archivos → <b>git add</b> → <b>git commit -m "..."</b> → <b>git push</b>. Todo lo demás es variación sobre esta base.
+      </div>
+    </section>
+
+
+    <footer>taller-01 · terminal + git · material de apoyo del tallerista</footer>
+
+  </main>
+</div>
+
+<script>
+// nav highlight + scroll
+const items = document.querySelectorAll('.tree-item');
+const sections = [...items].map(i => document.getElementById(i.dataset.target));
+
+items.forEach(item => {
+  item.addEventListener('click', () => {
+    document.getElementById(item.dataset.target).scrollIntoView({behavior:'smooth'});
+  });
+});
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting){
+      items.forEach(i => i.classList.remove('active'));
+      const match = [...items].find(i => i.dataset.target === entry.target.id);
+      if(match) match.classList.add('active');
+    }
+  });
+}, {rootMargin: '-20% 0px -70% 0px'});
+
+sections.forEach(s => s && observer.observe(s));
+
+// copy buttons
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const text = btn.getAttribute('data-copy');
+    try{
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'copiado ✓';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'copiar'; btn.classList.remove('copied'); }, 1500);
+    }catch(e){
+      btn.textContent = 'error';
+    }
+  });
+});
+</script>
+
+</body>
+</html>
